@@ -21,6 +21,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   const library = url.hostname === 'cdn.jsdelivr.net';
   if (request.method !== 'GET' || (url.origin !== location.origin && !library)) return;
+  // El modelo de voz es grande y se guarda aparte
+  if (url.pathname.includes('/models/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // La biblioteca de PDF tiene versión fija: si ya está guardada se usa directamente

@@ -1,0 +1,10 @@
+es-small.tar.gz.part0 + es-small.tar.gz.part1
+
+Modelo: vosk-model-small-es-0.3 (reconocimiento de voz en español), de Alpha Cephei (proyecto Vosk).
+Obtenido de: https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-es-0.3.tar.gz
+Único cambio: el archivo se dividió en dos partes. Al unirlas se obtiene el original
+(SHA-256 d566afa64774e0f736c805556ad12f8b7c44e7b7ea4c0ed120014bb7cac7a6b9).
+
+Licencia: Apache License 2.0 (ver LICENSE-Apache-2.0.txt). Es la que Alpha Cephei indica para su
+modelo pequeño en español en https://alphacephei.com/vosk/models (la lista actual muestra la
+versión 0.42; el archivo 0.3 no incluye un texto de licencia propio).

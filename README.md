@@ -63,8 +63,6 @@ Hay servicios externos que sí intervienen, y conviene que lo sepas:
   reconocimiento de tu navegador o sistema (Google en Chrome, Apple en Safari), según sus propias
   políticas de privacidad; puede enviarse a sus servidores. La aplicación no graba ni guarda el audio.
   Si no quieres que ocurra, no actives **Voz**.
-- **Pausa en iPhone y iPad:** **Pausar** deja de seguir el texto, pero **el micrófono sigue abierto**
-  y el audio puede seguir llegando a Apple. Para cerrarlo, toca **Volver** o sal de Safari.
 - **Alojamiento:** la página se sirve desde GitHub Pages. Como cualquier servidor web, GitHub puede
   registrar datos técnicos de la visita, como la dirección IP.
 - **PDF:** para importar un PDF se descarga la biblioteca [pdf.js](https://github.com/mozilla/pdf.js)
@@ -89,8 +87,6 @@ Hay servicios externos que sí intervienen, y conviene que lo sepas:
 - La voz puede ser **inestable**. Hay un
   [fallo abierto de iOS](https://bugs.webkit.org/show_bug.cgi?id=321436): según varios usuarios con
   iOS 27, la voz funciona la primera vez y después puede dejar de oír hasta cerrar Safari por completo.
-  Para reducirlo, al pausar la aplicación mantiene abierta la misma sesión. Aun así puede ocurrir al
-  salir del guion, cambiar de aplicación o si iOS corta la sesión.
 - Desde el icono de la pantalla de inicio la voz
   [puede fallar más](https://bugs.webkit.org/show_bug.cgi?id=225298): usa Safari.
 - Si la voz no responde, puedes usar **Avance automático**, que aparece en el aviso y permite ajustar
@@ -99,6 +95,31 @@ Hay servicios externos que sí intervienen, y conviene que lo sepas:
 ### General
 - Los PDF escaneados (imágenes de texto) no se pueden importar. De Word solo se admite `.docx`.
 - La aplicación se ofrece tal cual, sin garantías.
+
+## Prueba de voz propia (experimental)
+
+La página [`voz-prueba.html`](voz-prueba.html) es un experimento de reconocimiento de voz que funciona
+**dentro del teléfono**, sin usar los servicios de Apple ni de Google. Todavía no forma parte de la
+aplicación.
+
+- La primera vez descarga un modelo en español de unos 34 MB: usa wifi.
+- El audio no sale de tu dispositivo ni se guarda.
+- La biblioteca que ejecuta el modelo se descarga desde jsDelivr, que puede registrar datos técnicos
+  como la dirección IP.
+- Puede consumir bastante memoria y batería, y no funcionar en todos los teléfonos.
+
+## Créditos y licencias
+
+| Componente | Autor | Licencia |
+|---|---|---|
+| [Vosk](https://github.com/alphacep/vosk-api), motor de reconocimiento | Alpha Cephei | Apache 2.0 |
+| Modelo `vosk-model-small-es-0.3`, incluido en `models/` | Alpha Cephei (proyecto Vosk) | Apache 2.0 ([según su lista de modelos](https://alphacephei.com/vosk/models)) |
+| [vosk-browser](https://github.com/ccoreilly/vosk-browser) 0.0.8, versión para navegador | Ciaran O'Reilly | Apache 2.0 |
+| [pdf.js](https://github.com/mozilla/pdf.js) 4.10.38, lectura de PDF | Mozilla | Apache 2.0 |
+
+El modelo se distribuye sin cambios en su contenido, dividido en dos partes. El texto de la licencia y
+los detalles de procedencia están en [`models/`](models/NOTICE.txt). Estas licencias corresponden a
+los componentes de terceros y sus autores no respaldan esta aplicación.
 
 ---
 
