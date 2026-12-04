@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Prueba de voz</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #101010; color: #ededed; font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 22px; }
+    button { width: 100%; min-height: 64px; border: 0; border-radius: 12px; background: #ff8f1f; color: #2a1400; font: 600 20px system-ui, sans-serif; }
+    button:disabled { opacity: .4; }
+    .box { background: #222; border-radius: 12px; padding: 14px; margin: 12px 0; overflow-wrap: anywhere; }
+    #script { font-size: 22px; }
+    #script .read { color: #6e6e6e; }
+    small, #log { color: #bdbdbd; font-size: 13px; }
+    #log { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Prueba de voz propia</h1>
+  <p>El reconocimiento ocurre dentro del teléfono, sin usar el de Apple ni el de Google. La primera vez
+    se descarga un modelo de unos 34 MB: usa wifi.</p>
+  <button id="action">Cargar modelo</button>
+  <div class="box" id="status" role="status">Sin cargar.</div>
+  <p><small>Lee esto en voz alta:</small></p>
+  <div class="box" id="script"></div>
+  <p><small>Lo que entiende:</small></p>
+  <div class="box" id="heard">—</div>
+  <div class="box" id="log"></div>
+</main>
+<script type="module">
+  import { SpeechMatcher } from './js/matcher.js';
+
+  const LIBRARY = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
+  // Modelo pequeño en español, incluido en esta web en dos partes (límite de tamaño de GitHub)
+  const PARTS = ['models/es-small.tar.gz.part0', 'models/es-small.tar.gz.part1'];
+  const TEXT = 'Hola a todos y bienvenidos al programa de hoy. Vamos a hablar de la inteligencia ' +
+    'artificial y de cómo cambia nuestro trabajo diario. Gracias por acompañarnos.';
+
+  const $ = (id) => document.getElementById(id);
+  const status = (text) => { $('status').textContent = text; };
+  const started = performance.now();
+  const log = (text) => { $('log').textContent += `${((performance.now() - started) / 1000).toFixed(1)}s  ${text}\n`; };
+  addEventListener('error', (e) => log('Error: ' + e.message));
+  addEventListener('unhandledrejection', (e) => log('Error: ' + (e.reason?.message ?? e.reason)));
+  log(navigator.userAgent);
+
+  let matcher;
+  function paint() {
+    const cut = matcher.words[matcher.position]?.start ?? TEXT.length;
+    const read = document.createElement('span');
+    read.className = 'read';
+    read.textContent = TEXT.slice(0, matcher.position ? cut : 0);
+    $('script').replaceChildren(read, TEXT.slice(read.textContent.length));
+  }
+  const reset = () => { matcher = new SpeechMatcher(TEXT); paint(); };
+  reset();
+
+  let model = null, audio = null, session = null, count = 0;
+
+  /** Descarga las partes (una sola vez; quedan guardadas) y las une. */
+  async function modelUrl() {
+    const cache = await window.caches?.open('modelo-voz-es-0.3');
+    const parts = [];
+    for (const [i, path] of PARTS.entries()) {
+      status(`Descargando el modelo, parte ${i + 1} de ${PARTS.length}… No cierres la página.`);
+      let response = await cache?.match(path);
+      if (!response) {
+        response = await fetch(path);
+        if (!response.ok) throw new Error(`No se encontró ${path}`);
+        await cache?.put(path, response.clone()).catch(() => log('No se pudo guardar el modelo'));
+      }
+      parts.push(await response.blob());
+    }
+    // La biblioteca descomprime el modelo en una base de datos: se vacía para que no se acumule
+    await new Promise((resolve) => {
+      const request = indexedDB.deleteDatabase('/vosk');
+      request.onsuccess = request.onerror = request.onblocked = resolve;
+    });
+    log('Modelo descargado');
+    return URL.createObjectURL(new Blob(parts, { type: 'application/gzip' }));
+  }
+
+  async function load() {
+    status('Cargando el modelo… puede tardar uno o dos minutos. No cierres la página.');
+    const begin = performance.now();
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = LIBRARY;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('No se pudo descargar la biblioteca'));
+      document.head.append(script);
+    });
+    const url = await modelUrl();
+    status('Preparando el modelo…');
+    model = await Promise.race([
+      window.Vosk.createModel(url),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('El modelo no cargó en 3 minutos')), 180000)),
+    ]);
+    URL.revokeObjectURL(url);
+    const seconds = ((performance.now() - begin) / 1000).toFixed(1);
+    log(`Modelo listo en ${seconds} s`);
+    status(`Modelo listo (${seconds} s). Toca Escuchar.`);
+  }
+
+  async function listen() {
+    // El contexto de audio se crea dentro del toque: iPhone lo exige
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    const resumed = audio.resume();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: false, audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+    });
+    await resumed;
+    reset();
+    $('heard').textContent = '—';
+    const number = ++count;
+    const recognizer = new model.KaldiRecognizer(audio.sampleRate);
+    let first = true, finals = '';
+    const show = (text, final) => {
+      if (!text || session?.number !== number) return;
+      if (first) { first = false; log(`Activación ${number}: primera palabra entendida`); }
+      $('heard').textContent = (finals + ' ' + text).trim();
+      if (final) finals = (finals + ' ' + text).trim().slice(-300);
+      matcher.onSpeech(text);
+      paint();
+    };
+    recognizer.on('result', (message) => show(message.result.text, true));
+    recognizer.on('partialresult', (message) => show(message.result.partial, false));
+    recognizer.on('error', (message) => log('Reconocedor: ' + message.error));
+
+    const source = audio.createMediaStreamSource(stream);
+    const processor = audio.createScriptProcessor(4096, 1, 1);
+    processor.onaudioprocess = (event) => {
+      try { recognizer.acceptWaveform(event.inputBuffer); } catch (e) { log('Audio: ' + e.message); }
+    };
+    source.connect(processor);
+    processor.connect(audio.destination);
+    session = { number, stream, source, processor, recognizer };
+    log(`Activación ${number}: escuchando a ${audio.sampleRate} Hz`);
+    status(`Escuchando (activación ${number}). Lee el texto.`);
+  }
+
+  function stop() {
+    const { number, stream, source, processor, recognizer } = session;
+    session = null;
+    processor.onaudioprocess = null;
+    processor.disconnect();
+    source.disconnect();
+    stream.getTracks().forEach((track) => track.stop());
+    recognizer.remove();
+    log(`Activación ${number}: detenida`);
+    status(`Detenido. Llevas ${number} activación(es). Toca Escuchar otra vez.`);
+  }
+
+  $('action').addEventListener('click', async () => {
+    const button = $('action');
+    button.disabled = true;
+    try {
+      if (!model) await load();
+      else if (session) stop();
+      else await listen();
+    } catch (error) {
+      log('Error: ' + (error.message ?? error));
+      status('Algo falló. Mira los detalles abajo.');
+    }
+    button.disabled = false;
+    button.textContent = !model ? 'Cargar modelo' : session ? 'Parar' : 'Escuchar';
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && session) { stop(); $('action').textContent = 'Escuchar'; }
+  });
+</script>
+</body>
+</html>
