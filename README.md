@@ -96,18 +96,6 @@ Hay servicios externos que sí intervienen, y conviene que lo sepas:
 - Los PDF escaneados (imágenes de texto) no se pueden importar. De Word solo se admite `.docx`.
 - La aplicación se ofrece tal cual, sin garantías.
 
-## Prueba de voz propia (experimental)
-
-La página [`voz-prueba.html`](voz-prueba.html) es un experimento de reconocimiento de voz que funciona
-**dentro del teléfono**, sin usar los servicios de Apple ni de Google. Todavía no forma parte de la
-aplicación.
-
-- La primera vez descarga un modelo en español de unos 34 MB: usa wifi.
-- El audio no sale de tu dispositivo ni se guarda.
-- La biblioteca que ejecuta el modelo se descarga desde jsDelivr, que puede registrar datos técnicos
-  como la dirección IP.
-- Puede consumir bastante memoria y batería, y no funcionar en todos los teléfonos.
-
 ## Créditos y licencias
 
 | Componente | Autor | Licencia |
